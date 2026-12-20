@@ -9,6 +9,8 @@ import { CollisionSystem, Layers } from '../../physics/src/collision-system.js';
 import { buildV3ChunkCollision } from '../../physics/src/v3-collision-adapter.js'; // V0.1.1：V3 碰撞数据适配（绕序/护栏/建筑）
 import { decideChunks, diffChunks, DEFAULT_LOD_DISTANCES } from './chunk_logic.js';
 
+import { refineFacade, roofDetails } from './city_detail.js';
+
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -130,6 +132,8 @@ function applyMaterialFixes(group, isBaseRoads = false) {
         m.metalness = 0.05;
       }
 
+      refineFacade(m);
+
       // Render ordering safety net for base roads layer
       if (isBaseRoads) {
         if (/^ground/.test(name)) o.renderOrder = 0;
@@ -184,6 +188,7 @@ async function loadChunk(entry, lod) {
   if (prev) disposeGroup(prev.group);
   loaded.set(entry.chunk, { lod, group });
   applyMaterialFixes(group);
+  roofDetails(group,lod);
   scene.add(group);
 }
 
@@ -284,7 +289,7 @@ function animate(t){
     offset.set(0,first?.65:3.2,first?.35:-7).applyQuaternion(heading).add(anchor);
     target.set(0,first?.65:.65,first?25:3).applyQuaternion(heading).add(anchor);
     camera.position.copy(offset);camera.lookAt(target);
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.2 稳定性预览`;}
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.3 建筑细节预览`;}
   }
   renderer.render(scene,camera);
 }
