@@ -10,6 +10,8 @@ import { buildV3ChunkCollision } from '../../physics/src/v3-collision-adapter.js
 import { decideChunks, diffChunks, DEFAULT_LOD_DISTANCES } from './chunk_logic.js';
 
 import { refineFacade, roofDetails, streetFronts } from './city_detail.js';
+import {BasicWalk} from './basic_walk.js';
+import {upgradeTrees} from './vegetation.js';
 import {installH2R} from './h2r_vehicle.js';
 
 const app = document.getElementById('app');
@@ -191,17 +193,19 @@ async function loadChunk(entry, lod) {
   loaded.set(entry.chunk, { lod, group });
   applyMaterialFixes(group);
   roofDetails(group,lod);
+  try { upgradeTrees(group,lod); } catch(error) { console.warn("Tree detail skipped",error); }
   try { streetFronts(group,lod); } catch(error) { console.warn('Street details skipped',error); }
   scene.add(group);
 }
 
 let updatingChunks = false;
+let life=null;
 async function updateChunks() {
   if (!manifest || updatingChunks) return;  // avoid duplicate loads while GLBs are in flight
   updatingChunks = true;
   try {
-  const cam = car.position;
-  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:car.velocity});
+  const cam = life?.walking?life.pos:car.position;
+  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:life?.walking?{x:0,y:0,z:0}:car.velocity});
   if (lodOverride !== null) {
     next = new Map([...next].map(([c, l]) => [c, l === null ? null : lodOverride]));
   }
@@ -272,12 +276,15 @@ const target = new THREE.Vector3();
 let cameraReady=false, lastView=first, cameraY=0, cameraYaw=0;
 let last=performance.now(),check=0;
 const resetCar=()=>{car.reset(spawn,yaw);cameraReady=false;};
-document.getElementById('reset').onclick=resetCar;
+life=new BasicWalk({scene,renderer,camera,collision,car,vehicle,keys,ready:()=>ready,resetCar});
+document.getElementById('reset').onclick=()=>life.reset();
+document.getElementById('view').onclick=()=>{if(life.toggleView())return;first=!first;cameraReady=false;vehicle.visible=!!h2r||!first;};
 function animate(t){
   requestAnimationFrame(animate);
   const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   if(ready){
-    car.setInput({steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,reverse:keys.has('reverse')});
+    if(life.walking)car.setInput({steer:0,throttle:0,brake:1,handbrake:1,reverse:false});
+    else car.setInput({handbrake:0,steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,reverse:keys.has('reverse')});
     world.step(dt);
     if(Math.abs(car.position.x)>475||Math.abs(car.position.z)>475||car.position.y< -5)resetCar();
     world.interpolatePosition(car,vehicle.position);
@@ -285,6 +292,7 @@ function animate(t){
     currentRotation.set(car.quat.x,car.quat.y,car.quat.z,car.quat.w);
     vehicle.quaternion.copy(previousRotation).slerp(currentRotation,world.alpha);
     if(h2r){const local=car.quat.rotateInv(car.velocity);h2r.update(dt,local.z,car.steerAngle);vehicle.visible=true;}
+    if(!life.walking){
     const q=vehicle.quaternion;
     const yawNow=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x));
     if(!cameraReady||lastView!==first){cameraY=vehicle.position.y;cameraYaw=yawNow;cameraReady=true;lastView=first;}
@@ -294,7 +302,10 @@ function animate(t){
     offset.set(0,first?.6:(h2r?2.45:3.2),first?(h2r?-.10:.35):(h2r?-5.25:-7)).applyQuaternion(heading).add(anchor);
     target.set(0,first?.52:.65,first?25:3).applyQuaternion(heading).add(anchor);
     camera.position.copy(offset);camera.lookAt(target);
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.5 基础建模 · ${vehicleMessage}`;}
+    }else cameraReady=false;
+    vehicle.visible=life.walking||!!h2r||!first;
+    life.update(dt);
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${life.walking?"步行":Math.round(car.speedKmh)+" km/h"} · 区块 ${loaded.size}/16 · V0.1.8 飞扑动作 · ${vehicleMessage}`;}
   }
   renderer.render(scene,camera);
 }

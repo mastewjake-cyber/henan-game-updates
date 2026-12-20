@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "nativeApi": 1,
   "files": [
     {
@@ -38,6 +38,11 @@
       "sha256": "b7a6b1919ef17d2ce15a99c91e79dd50c2d12f77b8bf322dbda1e07151497bdd"
     },
     {
+      "path": "demo/js/basic_walk.js",
+      "size": 12078,
+      "sha256": "c37ab29c514cd5616035f7280809a75481531f2b3668309a924d8bdb1d325054"
+    },
+    {
       "path": "demo/js/chunk_logic.js",
       "size": 3547,
       "sha256": "5b6cb140d4f5c9eb4bf870fc06480f51b8259a4a72192a683207b7ae8ada9a79"
@@ -74,8 +79,13 @@
     },
     {
       "path": "demo/js/main.js",
-      "size": 17874,
-      "sha256": "0c925be3515f96b7c6cac4db50720422236f5a5b87b183d375d681a85f6355b9"
+      "size": 18620,
+      "sha256": "cb2fc8634ba36eede47030c4b7069277eac1a041c1a2f8b973e85c82c4402b35"
+    },
+    {
+      "path": "demo/js/vegetation.js",
+      "size": 3286,
+      "sha256": "24a64393e0a1690d13acef39d00639d7b822415fdff44baef8029d8847b777c2"
     },
     {
       "path": "demo/vendor/BufferGeometryUtils.js",
