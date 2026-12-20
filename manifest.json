@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "nativeApi": 1,
   "files": [
     {
@@ -39,8 +39,8 @@
     },
     {
       "path": "demo/js/basic_walk.js",
-      "size": 12395,
-      "sha256": "8c889069507ed42d27de49acdfb8a61ea1ae8f7b6aea22c9ad1e0a1fc3a0ddda"
+      "size": 13296,
+      "sha256": "9aff120f76c65b21e73f9f3a5358166a94a9ec667218113ff5ee394ce0b1f7b6"
     },
     {
       "path": "demo/js/chunk_logic.js",
@@ -49,8 +49,8 @@
     },
     {
       "path": "demo/js/city_detail.js",
-      "size": 8237,
-      "sha256": "389ed6856ea074e9a95d6669b417fef8cef444ab691f8a75523b2b541599e6ce"
+      "size": 9263,
+      "sha256": "4635cbb62eeeef59296b2461b064693e32f62198537ed04f00be995f51e105d3"
     },
     {
       "path": "demo/js/city_life.js",
@@ -79,8 +79,13 @@
     },
     {
       "path": "demo/js/main.js",
-      "size": 18897,
-      "sha256": "d39aa9b21e5b8dbfe811405d54e0d056780d32e4445468db7dfbd2b0dc083722"
+      "size": 19174,
+      "sha256": "a0c1435fa7bf026675ba452732e3b1b1f0a648ff46f3d876535da38cbe61853f"
+    },
+    {
+      "path": "demo/js/overpass.js",
+      "size": 2243,
+      "sha256": "94eb05ede1a8465e551493b1203c63a3fd9cc87702b49879dba0c81c0fa9dfd7"
     },
     {
       "path": "demo/js/vegetation.js",

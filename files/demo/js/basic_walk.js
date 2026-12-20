@@ -72,14 +72,30 @@ export function person(color=0x456b7d){
       arms[i].rotation.x=-s*.48;
     }
   };
+  let helmet;
   root.userData.ridePose=()=>{
+    if(!helmet){
+      helmet=joint(body,0,.74,.018);helmet.rotation.x=-.59;
+      const shell=new T.MeshStandardMaterial({color:0x252b32,roughness:.31,metalness:.28});
+      const visor=new T.MeshStandardMaterial({color:0x345464,roughness:.14,metalness:.62});
+      const stripe=new T.MeshStandardMaterial({color:0x91c739,roughness:.49});
+      part(helmet,'sphere',shell,0,0,0,.151,.181,.174);
+      part(helmet,'sphere',visor,0,.012,.092,.149,.082,.111);
+      part(helmet,'sphere',shell,0,-.082,.104,.132,.067,.11);
+      for(const side of [-1,1]){
+        part(helmet,'sphere',stripe,side*.057,.052,-.026,.017,.129,.157);
+        part(helmet,'sphere',shell,side*.147,.005,.041,.014,.031,.031);
+        part(body,'sphere',stripe,side*.195,.45,0,.061,.032,.105);
+      }
+      root.traverse(m=>{if(m.isMesh)m.castShadow=true});
+    }
     body.position.y=.92; body.rotation.x=.80;
     for(let i=0;i<2;i++){
       const side=i===0?-1:1;
-      legs[i].leg.rotation.set(-1.22,0,side*.25);
+      legs[i].leg.position.x=side*.148;legs[i].leg.rotation.set(-1.22,0,side*.38);
       legs[i].knee.rotation.x=1.95;
-      arms[i].rotation.set(-.90,0,side*.16);
-      arms[i].children[0].rotation.x=-.38;
+      arms[i].rotation.set(-1.74,0,side*.16);
+      arms[i].children[0].rotation.x=-.55;
     }
   };
   root.userData.divePose=(t,landing)=>{
@@ -94,7 +110,7 @@ export function person(color=0x456b7d){
 export class BasicWalk {
  constructor({scene,renderer,camera,collision,car,vehicle,keys,ready,resetCar}){
  Object.assign(this,{scene,renderer,camera,collision,car,vehicle,keys,ready,resetCar});
- this.walking=false;this.first=false;this.pos=new T.Vector3();this.yaw=0;this.pitch=0;this.phase=0;this.joy={x:0,y:0};this.run=false;
+ this.cooldown=0;this.walking=false;this.first=false;this.pos=new T.Vector3();this.yaw=0;this.pitch=0;this.phase=0;this.joy={x:0,y:0};this.run=false;
  this.player=person();this.player.visible=false;scene.add(this.player);
  const style=document.createElement('style');style.textContent=`#walk-action{position:fixed;right:12px;top:50%;z-index:20;min-width:76px;min-height:44px;background:#205e50;color:white;border:1px solid #fff6;border-radius:10px}#walk-note{position:fixed;top:52px;left:8px;z-index:20;color:white;background:#18232ddd;padding:6px;border-radius:6px;pointer-events:none}#walk-joy{position:fixed;bottom:20px;left:22px;width:112px;height:112px;border-radius:50%;background:#22334499;border:1px solid #fff8;touch-action:none;z-index:20}#walk-knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fff9;pointer-events:none}#walk-run{position:fixed;right:20px;bottom:22px;width:64px;height:64px;border-radius:50%;z-index:20;touch-action:none}`;document.head.append(style);
  const mk=(tag,id,parent=document.body)=>{const e=document.createElement(tag);e.id=id;parent.append(e);return e};

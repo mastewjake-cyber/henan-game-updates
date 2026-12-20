@@ -16,7 +16,18 @@ export function sealBuildingMaterial(m){
 export function refineFacade(m){sealBuildingMaterial(m);upgradeSurface(m)}
 // Preserve the original roof parapets, equipment, solar panels and roof outlines;
 // do not add another random set of mechanical boxes on top.
-export function roofDetails(){return 0}
+export function roofDetails(group,lod){
+ if(lod!==0)return 0;
+ const batch=makeBatch(900,new THREE.MeshStandardMaterial({roughness:.85}));
+ for(const e of exteriorWalls(group)){
+   if(e.h<6||e.w<3||e.name==='shop_band'||batch.left<3)continue;
+   batch.add(e,0,e.h-.16,.072,e.w,.25,.18,0x918b81);
+   batch.add(e,0,e.h+.025,.055,e.w,.12,.32,0xd8d2c4);
+   if(e.h>12)batch.add(e,0,e.h-.48,.042,e.w,.095,.10,0x696862);
+ }
+ batch.finish(group,'roof_cornices');
+ return batch.count;
+}
 
 function exteriorWalls(group){
  const roofs=[],edges=[];
@@ -72,7 +83,7 @@ export function streetFronts(group,lod){
  for(const e of edges.filter(e=>e.name==='shop_band')){
    const seed=Math.abs(Math.round(e.x*13+e.z*37)),n=Math.max(1,Math.round(e.w/6.7)),s=(e.w-.18)/n;
    if(s<3.0)continue;
-   for(let j=0;j<n&&masonry.left>25&&glazing.left>=4;j++){
+   for(let j=0;j<n&&masonry.left>34&&glazing.left>=4;j++){
      const u=(j+.5-n/2)*s,k=(seed+j*3)%8,stone=k%2?0xb7af9c:0xa7a8a2,metal=0x5b6261,shade=k===3?0x40545b:0x50666d;
      // structural mullions, kick plates, slightly recessed glazing and narrow sign board
      solid(e,u,1.48,.06,s-.07,2.95,.16,0x444b4c);
@@ -92,6 +103,9 @@ export function streetFronts(group,lod){
      // vary awnings, never exceed the original footprint by a full metre
      if([0,2,4,5].includes(k)){
        solid(e,u,2.92,.43,s-.14,.09,.72,paints[k]);solid(e,u,2.86,.79,s-.14,.085,.05,0xd1c4ad);
+     }
+     if(k===0||k===2||k===4){
+       for(let t=-3;t<=3;t++)solid(e,u+t*(s-.18)/7,2.805,.801,(s-.18)/7,.13,.046,t%2?paints[k]:0xf0dfbe);
      }
      const a=s/2-.065;
      for(const [t,h]of [[-a,3.37],[a,3.37],[a,4.14],[-a,3.37],[a,4.14],[-a,4.14]]){
@@ -116,6 +130,14 @@ export function streetFronts(group,lod){
    for(let tile=Math.floor(lo);tile<Math.ceil(hi)&&masonry.left>=6;tile++){
      if(tile+u0<lo+.008||tile+u1>hi-.008)continue;
      const q0=pos(tile+u0),q1=pos(tile+u1),u=(q0+q1)/2,ww=Math.abs(q1-q0);
+     if(!d.glass&&floor<4&&ww>1.25&&masonry.left>=14&&(tile+floor*2)%5===0){
+       // Projecting balcony slab and metal balustrade.
+       const y=midY-hh/2-.18;
+       solid(e,u,y,.38,ww+.32,.14,.8,0xb6b3aa);
+       solid(e,u,y+.88,.75,ww+.29,.065,.065,0x505e62);
+       for(const t of [-1,1])solid(e,u+t*(ww+.21)/2,y+.88,.38,.06,.06,.76,0x505e62);
+       for(let i=-2;i<=2;i++)solid(e,u+i*(ww+.21)/4,y+.45,.75,.048,.84,.048,0x596669);
+     }
      if(d.glass){solid(e,u,midY-hh/2,.055,ww+.04,.052,.11,trim);continue}
      // subtle wall-depth relief; lower and upper frame profiles follow the texture.
      solid(e,u,midY-hh/2-.025,.082,ww+.12,.09,.22,trim);

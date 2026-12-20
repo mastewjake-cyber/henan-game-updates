@@ -13,6 +13,7 @@ import { refineFacade, roofDetails, streetFronts } from './city_detail.js';
 import {BasicWalk,person} from './basic_walk.js';
 import {upgradeTrees} from './vegetation.js';
 import {installH2R} from './h2r_vehicle.js';
+import {alignSupports} from './overpass.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -154,10 +155,14 @@ camera.position.set(-260, 150, 300);
 const sun = new THREE.DirectionalLight(0xfff0d7, 2.1);
 sun.position.set(-600, 380, -300);
 sun.castShadow = true;
+sun.shadow.camera.far=1650;
+sun.shadow.normalBias=.09;
+sun.shadow.bias=-.00011;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -550; sun.shadow.camera.right = 550;
 sun.shadow.camera.top = 550; sun.shadow.camera.bottom = -550;
-scene.add(sun, new THREE.HemisphereLight(0xd5e7f2, 0x8b877d, 1.00));
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun, new THREE.HemisphereLight(0xd5e7f2, 0xaaa59a, 1.13));
 
 const loader = new GLTFLoader();
 const loaded = new Map();      // chunkId -> {lod, group}
@@ -219,7 +224,7 @@ async function updateChunks() {
   for (const task of [
     ...load.map(({ chunk, lod }) => async () => { stats.loads++; return loadChunk(byId[chunk], lod); }),
     ...relod.map(({ chunk, lod }) => async () => { stats.relods++; return loadChunk(byId[chunk], lod); }),
-  ]) await task();
+  ]) { await task(); if(ready)await new Promise(resolve=>requestAnimationFrame(resolve)); }
   } finally { updatingChunks = false; }
 }
 
@@ -252,6 +257,7 @@ const riderMount=new THREE.Group(); riderMount.rotation.y=Math.PI/2; h2r.mount.a
 rider=person(0x26343b); rider.position.set(0,-.055,-.34); rider.userData.ridePose(); riderMount.add(rider);}catch(e){vehicleMessage='H2R加载失败 · 临时车';console.warn(e);}manifest=await(await fetch('../ASSET_MANIFEST.json')).json();const base=await loader.loadAsync('../models/henan_v3_base_roads.glb');base.scene.traverse(o=>{if(o.name==='collision')o.visible=false;if(o.isMesh)o.receiveShadow=true;});applyMaterialFixes(base.scene,true);scene.add(base.scene);
 collision.registerChunk({id:'ground',ground:[{x:0,y:0,z:0,halfX:600,halfZ:500}]});
 const cm=await(await fetch('../models/collision/collision_manifest.json')).json();
+alignSupports(base.scene,cm.objects);
 // V0.1.1 碰撞接入（物理侧，不改渲染）：
 //  - 旧代码只收 n.y>0.35 的 deck/ramp 三角面，但 V3 碰撞 GLB 的 216 个面全部绕序朝下 → 全被丢弃 → 高架/匝道无碰撞。
 //    现交由 v3-collision-adapter 统一修正绕序并生成 ground 三角面。
@@ -309,7 +315,7 @@ function animate(t){
     vehicle.visible=life.walking||!!h2r||!first;
     life.update(dt);
     if(rider)rider.visible=!life.walking&&!first;
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${life.walking?"步行":Math.round(car.speedKmh)+" km/h"} · 区块 ${loaded.size}/16 · V0.1.9 骑手修复 · ${vehicleMessage}`;}
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${life.walking?"步行":Math.round(car.speedKmh)+" km/h"} · 区块 ${loaded.size}/16 · V0.2.0 北三环 · ${vehicleMessage}`;}
   }
   renderer.render(scene,camera);
 }
