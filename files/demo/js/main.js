@@ -10,6 +10,7 @@ import { buildV3ChunkCollision } from '../../physics/src/v3-collision-adapter.js
 import { decideChunks, diffChunks, DEFAULT_LOD_DISTANCES } from './chunk_logic.js';
 
 import { refineFacade, roofDetails, streetFronts } from './city_detail.js';
+import { CityLife } from './city_life.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -195,12 +196,13 @@ async function loadChunk(entry, lod) {
 }
 
 let updatingChunks = false;
+let life=null;
 async function updateChunks() {
   if (!manifest || updatingChunks) return;  // avoid duplicate loads while GLBs are in flight
   updatingChunks = true;
   try {
-  const cam = car.position;
-  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:car.velocity});
+  const cam = life?.mode==='walk'?life.pos:car.position;
+  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:life?.walking?{x:0,y:0,z:0}:car.velocity});
   if (lodOverride !== null) {
     next = new Map([...next].map(([c, l]) => [c, l === null ? null : lodOverride]));
   }
@@ -270,18 +272,23 @@ const target = new THREE.Vector3();
 let cameraReady=false, lastView=first, cameraY=0, cameraYaw=0;
 let last=performance.now(),check=0;
 const resetCar=()=>{car.reset(spawn,yaw);cameraReady=false;};
-document.getElementById('reset').onclick=resetCar;
+life=new CityLife({scene,renderer,camera,collision,car,vehicle,keys,ready:()=>ready,resetCar});
+document.getElementById('view').onclick=()=>{if(life.toggleView())return;first=!first;vehicle.visible=!first;cameraReady=false;};
+document.getElementById('reset').onclick=()=>{life.reset();cameraReady=false;};
 function animate(t){
   requestAnimationFrame(animate);
   const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   if(ready){
-    car.setInput({steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,reverse:keys.has('reverse')});
+    if(life.walking||life.panelOpen)car.setInput({steer:0,throttle:0,brake:1,reverse:false,handbrake:1});
+    else car.setInput({steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,handbrake:0,reverse:keys.has('reverse')});
     world.step(dt);
     if(Math.abs(car.position.x)>475||Math.abs(car.position.z)>475||car.position.y< -5)resetCar();
     world.interpolatePosition(car,vehicle.position);
     previousRotation.set(car.prevQuat.x,car.prevQuat.y,car.prevQuat.z,car.prevQuat.w);
     currentRotation.set(car.quat.x,car.quat.y,car.quat.z,car.quat.w);
     vehicle.quaternion.copy(previousRotation).slerp(currentRotation,world.alpha);
+    vehicle.visible=life.walking||!first;
+    if(!life.walking){
     const q=vehicle.quaternion;
     const yawNow=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x));
     if(!cameraReady||lastView!==first){cameraY=vehicle.position.y;cameraYaw=yawNow;cameraReady=true;lastView=first;}
@@ -291,9 +298,11 @@ function animate(t){
     offset.set(0,first?.65:3.2,first?.35:-7).applyQuaternion(heading).add(anchor);
     target.set(0,first?.65:.65,first?25:3).applyQuaternion(heading).add(anchor);
     camera.position.copy(offset);camera.lookAt(target);
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.4a 墙面修复`;}
+    }else cameraReady=false;
+    life.update(dt);
+    if(t-check>250){check=t;if(life.mode!=='shop')updateChunks().catch(console.error);hud.textContent=(life.walking?'城市生活':Math.round(car.speedKmh)+' km/h')+' · 区块 '+loaded.size+'/16 · V0.2.0 街区生活';}
   }
-  renderer.render(scene,camera);
+  renderer.render(life?.renderScene||scene,camera);
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "nativeApi": 1,
   "files": [
     {
@@ -48,9 +48,19 @@
       "sha256": "cc68dda50f29e3658a46c3756699beeb3465600ed27ffd93e18b4a63f070d32c"
     },
     {
+      "path": "demo/js/city_life.js",
+      "size": 24342,
+      "sha256": "8e12d20bc2bdb82bac5fb30f25c8e13efbfa69b594d5622213f3404d53cdb7dc"
+    },
+    {
+      "path": "demo/js/life_locations.js",
+      "size": 3731,
+      "sha256": "0879d8f53e93e6e2fbb7216f75c24279a9fd8f5d58f60fe74b6cf146792d6eb4"
+    },
+    {
       "path": "demo/js/main.js",
-      "size": 17442,
-      "sha256": "d2cc721ccd38414aca07f52a9cffccb74118b75a702d59cc2d1ad8872b5bec8c"
+      "size": 18122,
+      "sha256": "69c1b7777cf16646d7a0ad7b8fb1a8519b6156706d4f4fbcbcd2f47b6c391839"
     },
     {
       "path": "demo/vendor/BufferGeometryUtils.js",
