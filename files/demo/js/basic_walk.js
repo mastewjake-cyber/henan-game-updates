@@ -72,6 +72,16 @@ export function person(color=0x456b7d){
       arms[i].rotation.x=-s*.48;
     }
   };
+  root.userData.ridePose=()=>{
+    body.position.y=.92; body.rotation.x=.80;
+    for(let i=0;i<2;i++){
+      const side=i===0?-1:1;
+      legs[i].leg.rotation.set(-1.22,0,side*.25);
+      legs[i].knee.rotation.x=1.95;
+      arms[i].rotation.set(-.90,0,side*.16);
+      arms[i].children[0].rotation.x=-.38;
+    }
+  };
   root.userData.divePose=(t,landing)=>{
     const k=landing?Math.sin(Math.PI*t):Math.sin(Math.PI*Math.min(1,t*.85));
     body.rotation.x=landing?1.1*(1-t):1.15*k;

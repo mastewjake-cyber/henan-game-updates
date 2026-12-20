@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "nativeApi": 1,
   "files": [
     {
@@ -39,8 +39,8 @@
     },
     {
       "path": "demo/js/basic_walk.js",
-      "size": 12078,
-      "sha256": "c37ab29c514cd5616035f7280809a75481531f2b3668309a924d8bdb1d325054"
+      "size": 12395,
+      "sha256": "8c889069507ed42d27de49acdfb8a61ea1ae8f7b6aea22c9ad1e0a1fc3a0ddda"
     },
     {
       "path": "demo/js/chunk_logic.js",
@@ -79,8 +79,8 @@
     },
     {
       "path": "demo/js/main.js",
-      "size": 18620,
-      "sha256": "cb2fc8634ba36eede47030c4b7069277eac1a041c1a2f8b973e85c82c4402b35"
+      "size": 18897,
+      "sha256": "d39aa9b21e5b8dbfe811405d54e0d056780d32e4445468db7dfbd2b0dc083722"
     },
     {
       "path": "demo/js/vegetation.js",

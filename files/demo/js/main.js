@@ -10,7 +10,7 @@ import { buildV3ChunkCollision } from '../../physics/src/v3-collision-adapter.js
 import { decideChunks, diffChunks, DEFAULT_LOD_DISTANCES } from './chunk_logic.js';
 
 import { refineFacade, roofDetails, streetFronts } from './city_detail.js';
-import {BasicWalk} from './basic_walk.js';
+import {BasicWalk,person} from './basic_walk.js';
 import {upgradeTrees} from './vegetation.js';
 import {installH2R} from './h2r_vehicle.js';
 
@@ -228,6 +228,7 @@ const world = new PhysicsWorld();
 const car = new CarPhysics(collision, PresetCars.sedan(), {position:{x:0,y:.75,z:0},yaw:0});
 world.addBody(car);
 const vehicle = new THREE.Group(); scene.add(vehicle);
+let rider=null;
 let h2r=null,vehicleMessage='川崎 H2R';
 const paint = new THREE.MeshStandardMaterial({color:0x1458a8,metalness:.65,roughness:.23});
 const glass = new THREE.MeshStandardMaterial({color:0x14232e,metalness:.45,roughness:.15});
@@ -246,7 +247,9 @@ for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.
 const mapping={ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',r:'reverse'};
 addEventListener('keydown',e=>{if(mapping[e.key]){e.preventDefault();keys.add(mapping[e.key]);}});addEventListener('keyup',e=>keys.delete(mapping[e.key]));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>keys.clear());
 document.getElementById('view').onclick=()=>{first=!first;vehicle.visible=!!h2r||!first;};document.getElementById('reset').onclick=()=>car.reset(spawn,yaw);document.getElementById('quality').onclick=()=>{renderer.setPixelRatio(renderer.getPixelRatio()>1?1:Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);};
-async function init(){try{h2r=await installH2R(loader,vehicle);}catch(e){vehicleMessage='H2R加载失败 · 临时车';console.warn(e);}manifest=await(await fetch('../ASSET_MANIFEST.json')).json();const base=await loader.loadAsync('../models/henan_v3_base_roads.glb');base.scene.traverse(o=>{if(o.name==='collision')o.visible=false;if(o.isMesh)o.receiveShadow=true;});applyMaterialFixes(base.scene,true);scene.add(base.scene);
+async function init(){try{h2r=await installH2R(loader,vehicle);
+const riderMount=new THREE.Group(); riderMount.rotation.y=Math.PI/2; h2r.mount.add(riderMount);
+rider=person(0x26343b); rider.position.set(0,-.055,-.34); rider.userData.ridePose(); riderMount.add(rider);}catch(e){vehicleMessage='H2R加载失败 · 临时车';console.warn(e);}manifest=await(await fetch('../ASSET_MANIFEST.json')).json();const base=await loader.loadAsync('../models/henan_v3_base_roads.glb');base.scene.traverse(o=>{if(o.name==='collision')o.visible=false;if(o.isMesh)o.receiveShadow=true;});applyMaterialFixes(base.scene,true);scene.add(base.scene);
 collision.registerChunk({id:'ground',ground:[{x:0,y:0,z:0,halfX:600,halfZ:500}]});
 const cm=await(await fetch('../models/collision/collision_manifest.json')).json();
 // V0.1.1 碰撞接入（物理侧，不改渲染）：
@@ -305,7 +308,8 @@ function animate(t){
     }else cameraReady=false;
     vehicle.visible=life.walking||!!h2r||!first;
     life.update(dt);
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${life.walking?"步行":Math.round(car.speedKmh)+" km/h"} · 区块 ${loaded.size}/16 · V0.1.8 飞扑动作 · ${vehicleMessage}`;}
+    if(rider)rider.visible=!life.walking&&!first;
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${life.walking?"步行":Math.round(car.speedKmh)+" km/h"} · 区块 ${loaded.size}/16 · V0.1.9 骑手修复 · ${vehicleMessage}`;}
   }
   renderer.render(scene,camera);
 }
