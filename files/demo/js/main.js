@@ -10,7 +10,7 @@ import { buildV3ChunkCollision } from '../../physics/src/v3-collision-adapter.js
 import { decideChunks, diffChunks, DEFAULT_LOD_DISTANCES } from './chunk_logic.js';
 
 import { refineFacade, roofDetails, streetFronts } from './city_detail.js';
-import { CityLife } from './city_life.js';
+import {installH2R} from './h2r_vehicle.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -22,28 +22,28 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf2c49b); // sunset
-scene.fog = new THREE.Fog(0xf2c49b, 700, 2400);
+scene.background = new THREE.Color(0xb9cddc); // neutral daylight
+scene.fog = new THREE.Fog(0xd0d9de, 660, 2000);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-// Procedural sunset environment (no external HDR): equirect gradient canvas
+renderer.toneMappingExposure = 1.03;
+// Procedural daylight environment (no external HDR): equirect gradient canvas
 // -> PMREM, so PBR glass/metal have something to reflect.
 {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
   const g = cv.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#7fa8c8'); grad.addColorStop(0.45, '#f2c49b');
-  grad.addColorStop(0.55, '#e8a878'); grad.addColorStop(1, '#5a5248');
+  grad.addColorStop(0, '#7299c1'); grad.addColorStop(0.37, '#a8bed2'); grad.addColorStop(.49,'#dfe5e5');
+  grad.addColorStop(0.60, '#a1aaa5'); grad.addColorStop(1, '#747a6e');
   g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
-  const sunG = g.createRadialGradient(120, 118, 2, 120, 118, 60);
-  sunG.addColorStop(0, 'rgba(255,240,210,1)'); sunG.addColorStop(1, 'rgba(255,200,140,0)');
+  const sunG = g.createRadialGradient(120, 80, 2, 120, 80, 42);
+  sunG.addColorStop(0, 'rgba(255,248,225,.85)'); sunG.addColorStop(1, 'rgba(255,240,210,0)');
   g.fillStyle = sunG; g.fillRect(0, 0, 512, 256);
   const envTex = new THREE.CanvasTexture(cv);
   envTex.mapping = THREE.EquirectangularReflectionMapping;
   envTex.colorSpace = THREE.SRGBColorSpace;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(envTex).texture;
-  envTex.dispose(); pmrem.dispose();
+  scene.background=envTex; pmrem.dispose();
 }
 const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const markingFadeUniforms={uFadeStart:{value:65},uFadeEnd:{value:160}};
@@ -149,13 +149,13 @@ function applyMaterialFixes(group, isBaseRoads = false) {
 
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.5, 2600);
 camera.position.set(-260, 150, 300);
-const sun = new THREE.DirectionalLight(0xffd9a8, 2.6);
+const sun = new THREE.DirectionalLight(0xfff0d7, 2.1);
 sun.position.set(-600, 380, -300);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -550; sun.shadow.camera.right = 550;
 sun.shadow.camera.top = 550; sun.shadow.camera.bottom = -550;
-scene.add(sun, new THREE.HemisphereLight(0xbfd4e6, 0x6b6250, 0.85));
+scene.add(sun, new THREE.HemisphereLight(0xd5e7f2, 0x8b877d, 1.00));
 
 const loader = new GLTFLoader();
 const loaded = new Map();      // chunkId -> {lod, group}
@@ -196,13 +196,12 @@ async function loadChunk(entry, lod) {
 }
 
 let updatingChunks = false;
-let life=null;
 async function updateChunks() {
   if (!manifest || updatingChunks) return;  // avoid duplicate loads while GLBs are in flight
   updatingChunks = true;
   try {
-  const cam = life?.mode==='walk'?life.pos:car.position;
-  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:life?.walking?{x:0,y:0,z:0}:car.velocity});
+  const cam = car.position;
+  let next = decideChunks(cam, manifest, {lod0:100,lod1:230,lod2:420,lod3:650},{prevMap:new Map([...loaded].map(([id,v])=>[id,v.lod])),velocity:car.velocity});
   if (lodOverride !== null) {
     next = new Map([...next].map(([c, l]) => [c, l === null ? null : lodOverride]));
   }
@@ -225,6 +224,7 @@ const world = new PhysicsWorld();
 const car = new CarPhysics(collision, PresetCars.sedan(), {position:{x:0,y:.75,z:0},yaw:0});
 world.addBody(car);
 const vehicle = new THREE.Group(); scene.add(vehicle);
+let h2r=null,vehicleMessage='川崎 H2R';
 const paint = new THREE.MeshStandardMaterial({color:0x1458a8,metalness:.65,roughness:.23});
 const glass = new THREE.MeshStandardMaterial({color:0x14232e,metalness:.45,roughness:.15});
 const rubber = new THREE.MeshStandardMaterial({color:0x171717,roughness:.9});
@@ -241,8 +241,8 @@ const keys=new Set();let first=false,ready=false,spawn={x:0,y:.75,z:0},yaw=0;
 for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(k);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(k);}
 const mapping={ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',r:'reverse'};
 addEventListener('keydown',e=>{if(mapping[e.key]){e.preventDefault();keys.add(mapping[e.key]);}});addEventListener('keyup',e=>keys.delete(mapping[e.key]));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>keys.clear());
-document.getElementById('view').onclick=()=>{first=!first;vehicle.visible=!first;};document.getElementById('reset').onclick=()=>car.reset(spawn,yaw);document.getElementById('quality').onclick=()=>{renderer.setPixelRatio(renderer.getPixelRatio()>1?1:Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);};
-async function init(){manifest=await(await fetch('../ASSET_MANIFEST.json')).json();const base=await loader.loadAsync('../models/henan_v3_base_roads.glb');base.scene.traverse(o=>{if(o.name==='collision')o.visible=false;if(o.isMesh)o.receiveShadow=true;});applyMaterialFixes(base.scene,true);scene.add(base.scene);
+document.getElementById('view').onclick=()=>{first=!first;vehicle.visible=!!h2r||!first;};document.getElementById('reset').onclick=()=>car.reset(spawn,yaw);document.getElementById('quality').onclick=()=>{renderer.setPixelRatio(renderer.getPixelRatio()>1?1:Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);};
+async function init(){try{h2r=await installH2R(loader,vehicle);}catch(e){vehicleMessage='H2R加载失败 · 临时车';console.warn(e);}manifest=await(await fetch('../ASSET_MANIFEST.json')).json();const base=await loader.loadAsync('../models/henan_v3_base_roads.glb');base.scene.traverse(o=>{if(o.name==='collision')o.visible=false;if(o.isMesh)o.receiveShadow=true;});applyMaterialFixes(base.scene,true);scene.add(base.scene);
 collision.registerChunk({id:'ground',ground:[{x:0,y:0,z:0,halfX:600,halfZ:500}]});
 const cm=await(await fetch('../models/collision/collision_manifest.json')).json();
 // V0.1.1 碰撞接入（物理侧，不改渲染）：
@@ -272,37 +272,31 @@ const target = new THREE.Vector3();
 let cameraReady=false, lastView=first, cameraY=0, cameraYaw=0;
 let last=performance.now(),check=0;
 const resetCar=()=>{car.reset(spawn,yaw);cameraReady=false;};
-life=new CityLife({scene,renderer,camera,collision,car,vehicle,keys,ready:()=>ready,resetCar});
-document.getElementById('view').onclick=()=>{if(life.toggleView())return;first=!first;vehicle.visible=!first;cameraReady=false;};
-document.getElementById('reset').onclick=()=>{life.reset();cameraReady=false;};
+document.getElementById('reset').onclick=resetCar;
 function animate(t){
   requestAnimationFrame(animate);
   const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   if(ready){
-    if(life.walking||life.panelOpen)car.setInput({steer:0,throttle:0,brake:1,reverse:false,handbrake:1});
-    else car.setInput({steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,handbrake:0,reverse:keys.has('reverse')});
+    car.setInput({steer:(keys.has('left')?1:0)-(keys.has('right')?1:0),throttle:keys.has('gas')||keys.has('reverse')?1:0,brake:keys.has('brake')?1:0,reverse:keys.has('reverse')});
     world.step(dt);
     if(Math.abs(car.position.x)>475||Math.abs(car.position.z)>475||car.position.y< -5)resetCar();
     world.interpolatePosition(car,vehicle.position);
     previousRotation.set(car.prevQuat.x,car.prevQuat.y,car.prevQuat.z,car.prevQuat.w);
     currentRotation.set(car.quat.x,car.quat.y,car.quat.z,car.quat.w);
     vehicle.quaternion.copy(previousRotation).slerp(currentRotation,world.alpha);
-    vehicle.visible=life.walking||!first;
-    if(!life.walking){
+    if(h2r){const local=car.quat.rotateInv(car.velocity);h2r.update(dt,local.z,car.steerAngle);vehicle.visible=true;}
     const q=vehicle.quaternion;
     const yawNow=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x));
     if(!cameraReady||lastView!==first){cameraY=vehicle.position.y;cameraYaw=yawNow;cameraReady=true;lastView=first;}
     else {cameraY+=(vehicle.position.y-cameraY)*(-Math.expm1(-dt*12));const delta=Math.atan2(Math.sin(yawNow-cameraYaw),Math.cos(yawNow-cameraYaw));cameraYaw+=delta*(-Math.expm1(-dt*18));}
     heading.setFromAxisAngle(up,cameraYaw);
     anchor.copy(vehicle.position);anchor.y=cameraY;
-    offset.set(0,first?.65:3.2,first?.35:-7).applyQuaternion(heading).add(anchor);
-    target.set(0,first?.65:.65,first?25:3).applyQuaternion(heading).add(anchor);
+    offset.set(0,first?.6:(h2r?2.45:3.2),first?(h2r?-.10:.35):(h2r?-5.25:-7)).applyQuaternion(heading).add(anchor);
+    target.set(0,first?.52:.65,first?25:3).applyQuaternion(heading).add(anchor);
     camera.position.copy(offset);camera.lookAt(target);
-    }else cameraReady=false;
-    life.update(dt);
-    if(t-check>250){check=t;if(life.mode!=='shop')updateChunks().catch(console.error);hud.textContent=(life.walking?'城市生活':Math.round(car.speedKmh)+' km/h')+' · 区块 '+loaded.size+'/16 · V0.2.0 街区生活';}
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.5 基础建模 · ${vehicleMessage}`;}
   }
-  renderer.render(life?.renderScene||scene,camera);
+  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

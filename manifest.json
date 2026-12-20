@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "nativeApi": 1,
   "files": [
     {
@@ -44,13 +44,28 @@
     },
     {
       "path": "demo/js/city_detail.js",
-      "size": 10309,
-      "sha256": "cc68dda50f29e3658a46c3756699beeb3465600ed27ffd93e18b4a63f070d32c"
+      "size": 8237,
+      "sha256": "389ed6856ea074e9a95d6669b417fef8cef444ab691f8a75523b2b541599e6ce"
     },
     {
       "path": "demo/js/city_life.js",
       "size": 24342,
       "sha256": "8e12d20bc2bdb82bac5fb30f25c8e13efbfa69b594d5622213f3404d53cdb7dc"
+    },
+    {
+      "path": "demo/js/facade_library.js",
+      "size": 10036,
+      "sha256": "84f9ee5a3f21e9709d3aed933b50e6d8d245894ffd84d3fb7d47fb27586855ce"
+    },
+    {
+      "path": "demo/js/h2r_asset.js",
+      "size": 6539450,
+      "sha256": "5316fe369be137ca81471e2c4d4fd735276806fc1c0c4d4fd82a9b8e3aa4647c"
+    },
+    {
+      "path": "demo/js/h2r_vehicle.js",
+      "size": 2938,
+      "sha256": "fe6f8bb7ea93bc0b93ea157312d3767b1b1b745376fd5fc7548861b8f48c5063"
     },
     {
       "path": "demo/js/life_locations.js",
@@ -59,8 +74,8 @@
     },
     {
       "path": "demo/js/main.js",
-      "size": 18122,
-      "sha256": "69c1b7777cf16646d7a0ad7b8fb1a8519b6156706d4f4fbcbcd2f47b6c391839"
+      "size": 17874,
+      "sha256": "0c925be3515f96b7c6cac4db50720422236f5a5b87b183d375d681a85f6355b9"
     },
     {
       "path": "demo/vendor/BufferGeometryUtils.js",
