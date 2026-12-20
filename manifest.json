@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "nativeApi": 1,
   "files": [
     {
@@ -44,13 +44,13 @@
     },
     {
       "path": "demo/js/city_detail.js",
-      "size": 9494,
-      "sha256": "892c63ad67185327a8483b6a04be6e63e3f1ef256c3e1a4e91fe3d76c4f4e5dc"
+      "size": 10309,
+      "sha256": "cc68dda50f29e3658a46c3756699beeb3465600ed27ffd93e18b4a63f070d32c"
     },
     {
       "path": "demo/js/main.js",
-      "size": 17441,
-      "sha256": "15f6a23f805bd4dc97d10086b27df84a7599cfc6caa093c49fc2b83de729cadd"
+      "size": 17442,
+      "sha256": "d2cc721ccd38414aca07f52a9cffccb74118b75a702d59cc2d1ad8872b5bec8c"
     },
     {
       "path": "demo/vendor/BufferGeometryUtils.js",

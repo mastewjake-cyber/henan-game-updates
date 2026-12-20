@@ -291,7 +291,7 @@ function animate(t){
     offset.set(0,first?.65:3.2,first?.35:-7).applyQuaternion(heading).add(anchor);
     target.set(0,first?.65:.65,first?25:3).applyQuaternion(heading).add(anchor);
     camera.position.copy(offset);camera.lookAt(target);
-    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.4 立体街区`;}
+    if(t-check>250){check=t;updateChunks().catch(console.error);hud.textContent=`${Math.round(car.speedKmh)} km/h · 区块 ${loaded.size}/16 · V0.1.4a 墙面修复`;}
   }
   renderer.render(scene,camera);
 }

@@ -1,6 +1,28 @@
 import * as THREE from 'three';
 // Original procedural detail. No external assets or changes to collision.
+// The supplied GLBs contain inward-facing exterior wall triangles at multiple LODs.
+// Opaque double-sided shells keep the exterior visible without changing mesh or collision data.
+export function sealBuildingMaterial(m) {
+  const name=(m.name||'').toLowerCase();
+  if(!/^(facade_|glass_curtain|roof(?:_|$)|shop_|awning(?:_|$)|frame_metal(?:_|$)|glass_panel(?:_|$))/.test(name))return;
+  m.side=THREE.DoubleSide;
+  m.transparent=false;
+  m.opacity=1;
+  m.alphaTest=0;
+  m.depthTest=true;
+  m.depthWrite=true;
+  if('transmission' in m)m.transmission=0;
+  if(/^glass_panel/.test(name)){
+    // No furnished interior exists yet: use opaque tinted reflective glazing.
+    m.color.setHex(0x526c78);
+    m.roughness=.24;
+    m.metalness=.12;
+  }
+  m.needsUpdate=true;
+}
+
 export function refineFacade(m) {
+  sealBuildingMaterial(m);
   const name=(m.name||'').toLowerCase();
   if (!/^facade_|^glass_curtain$/.test(name) || m.userData.cityDetail) return;
   m.userData.cityDetail=true;
@@ -195,5 +217,5 @@ export function streetFronts(group,lod){
   const geo=new THREE.BufferGeometry()
   geo.setAttribute('position',new THREE.Float32BufferAttribute(letters,3))
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
-  group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map})))
+  group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide})))
 }
